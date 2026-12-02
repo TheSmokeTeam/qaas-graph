@@ -8,6 +8,7 @@
   "routes": [
     {
       "pattern": "mcp.qaas.online",
+      "zone_name": "qaas.online",
       "custom_domain": true
     }
   ],
