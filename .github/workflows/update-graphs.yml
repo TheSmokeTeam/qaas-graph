@@ -18,86 +18,85 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout graph repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           path: qaas-graph
           fetch-depth: 0
 
       - name: Checkout QaaS.Framework
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: TheSmokeTeam/QaaS.Framework
           path: QaaS.Framework
           token: ${{ secrets.QAAS_GRAPH_TOKEN || github.token }}
 
       - name: Checkout QaaS.Common.Assertions
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: TheSmokeTeam/QaaS.Common.Assertions
           path: QaaS.Common.Assertions
           token: ${{ secrets.QAAS_GRAPH_TOKEN || github.token }}
 
       - name: Checkout QaaS.Common.Generators
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: TheSmokeTeam/QaaS.Common.Generators
           path: QaaS.Common.Generators
           token: ${{ secrets.QAAS_GRAPH_TOKEN || github.token }}
 
       - name: Checkout QaaS.Common.Probes
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: TheSmokeTeam/QaaS.Common.Probes
           path: QaaS.Common.Probes
           token: ${{ secrets.QAAS_GRAPH_TOKEN || github.token }}
 
       - name: Checkout QaaS.Common.Processors
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: TheSmokeTeam/QaaS.Common.Processors
           path: QaaS.Common.Processors
           token: ${{ secrets.QAAS_GRAPH_TOKEN || github.token }}
 
       - name: Checkout QaaS.Mocker.CommunicationObjects
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: TheSmokeTeam/QaaS.Mocker.CommunicationObjects
           path: QaaS.Mocker.CommunicationObjects
           token: ${{ secrets.QAAS_GRAPH_TOKEN || github.token }}
 
       - name: Checkout QaaS.Mocker
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: TheSmokeTeam/QaaS.Mocker
           path: QaaS.Mocker
           token: ${{ secrets.QAAS_GRAPH_TOKEN || github.token }}
 
       - name: Checkout QaaS.Runner
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: TheSmokeTeam/QaaS.Runner
           path: QaaS.Runner
           token: ${{ secrets.QAAS_GRAPH_TOKEN || github.token }}
 
       - name: Install Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2
-        with:
-          version: "0.13.7"
+      - name: Install graph tooling
+        working-directory: qaas-graph
+        run: python -m pip install -r graph/requirements.txt
 
       - name: Run tests
         working-directory: qaas-graph
-        run: uv run --locked python -m unittest discover -s tests -v
+        run: python -m unittest discover -s graph/tests -v
 
       - name: Generate graphs
         working-directory: qaas-graph
         env:
           QAAS_GRAPH_CI: "true"
-        run: scripts/generate.sh
+        run: graph/generate.sh
 
       - name: Open or update graph pull request
         working-directory: qaas-graph

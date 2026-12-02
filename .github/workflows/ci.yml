@@ -1,0 +1,58 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install graph tooling
+        run: python -m pip install -r graph/requirements.txt
+
+      - name: Test graph tooling and CI contracts
+        run: python -m unittest discover -s graph/tests -v
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      - name: Install MCP dependencies
+        working-directory: mcp
+        run: npm ci
+
+      - name: Type-check MCP
+        working-directory: mcp
+        run: npm run typecheck
+
+      - name: Test MCP
+        working-directory: mcp
+        run: npm test
+
+      - name: Pack production graph
+        working-directory: mcp
+        run: npm run pack:graph -- --graph ../graphify-out/graph.json --out .generated/assets --tag v0.0.0-ci --commit "$GITHUB_SHA"
+
+      - name: Test MCP in the Cloudflare runtime
+        working-directory: mcp
+        run: npm run test:runtime
+
+      - name: Validate Cloudflare bundle
+        working-directory: mcp
+        run: npx wrangler deploy --dry-run
