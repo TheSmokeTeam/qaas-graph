@@ -76,11 +76,11 @@ describe("release helpers", () => {
     const { assertSmokeIdentity } = await import("../scripts/smoke-checks.ts");
     const stats = {
       structuredContent: {
-        qaas: { release_tag: "v1.2.3", graph_sha256: "deployed-sha" },
+        qaas: { release_tag: "1.0.0", graph_sha256: "deployed-sha" },
       },
     };
 
-    expect(() => assertSmokeIdentity(stats, "v1.2.3", "expected-sha")).toThrow(
+    expect(() => assertSmokeIdentity(stats, "1.0.0", "expected-sha")).toThrow(
       "Expected graph SHA-256 expected-sha, received deployed-sha",
     );
   });

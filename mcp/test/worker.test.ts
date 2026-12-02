@@ -53,7 +53,7 @@ async function responseJson<T>(response: Response): Promise<T> {
 beforeAll(async () => {
   output = await mkdtemp(join(tmpdir(), "qaas-worker-test-"));
   await packGraph(resolve("test/fixtures/tiny-graph.json"), output, {
-    tag: "v1.2.3",
+    tag: "1.0.0",
     commit: "abc123",
   });
   env = { ASSETS: new DirectoryAssets(output) };
@@ -120,6 +120,6 @@ describe("public MCP Worker boundary", () => {
     const statsBody = await responseJson<{
       result: { structuredContent: { qaas: { release_tag: string } } };
     }>(stats);
-    expect(statsBody.result.structuredContent.qaas.release_tag).toBe("v1.2.3");
+    expect(statsBody.result.structuredContent.qaas.release_tag).toBe("1.0.0");
   });
 });

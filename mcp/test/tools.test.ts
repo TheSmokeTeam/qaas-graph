@@ -47,7 +47,7 @@ let handlers: ReturnType<typeof createToolHandlers>;
 beforeAll(async () => {
   output = await mkdtemp(join(tmpdir(), "qaas-graph-tools-"));
   await packGraph(resolve("test/fixtures/tiny-graph.json"), output, {
-    tag: "v1.2.3",
+    tag: "1.0.0",
     commit: "abc123",
   });
   handlers = createToolHandlers(new GraphStore(new DirectoryAssets(output)));
@@ -83,7 +83,7 @@ describe("Graphify tool contract", () => {
 
     expect(result.text).toContain("Node: AlphaService");
     expect(result.text).toContain("Source: src/alpha.ts L10");
-    expect(result.qaas).toMatchObject({ release_tag: "v1.2.3", commit: "abc123", truncated: false });
+    expect(result.qaas).toMatchObject({ release_tag: "1.0.0", commit: "abc123", truncated: false });
   });
 
   it("returns both outgoing and incoming neighbors and filters relations", async () => {
@@ -106,7 +106,7 @@ describe("Graphify tool contract", () => {
     expect(gods.text).toContain("1. BetaClient - 2 edges");
     expect(stats.text).toContain("Nodes: 3");
     expect(stats.text).toContain("Edges: 2");
-    expect(stats.text).toContain("Built from release: v1.2.3 (abc123)");
+    expect(stats.text).toContain("Built from release: 1.0.0 (abc123)");
   });
 
   it("finds directed and undirected shortest paths without false no-path results", async () => {

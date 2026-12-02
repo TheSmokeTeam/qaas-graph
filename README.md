@@ -53,8 +53,8 @@ Graph creation and publication are separate on purpose:
    `automation/update-graphs` when artifacts changed.
 3. A maintainer reviews and manually merges that pull request.
 4. Merging runs validation only. It does not publish HTML or MCP.
-5. A maintainer creates a strict semantic-version tag such as `v1.2.3` on a
-   commit contained in `main`.
+5. A maintainer creates a strict semantic-version tag such as `1.0.0` on a
+   commit contained in `master`.
 6. `Release graph` validates and packs that tagged graph once, deploys the MCP
    Worker and its private static-asset graph pack, smoke-tests the public MCP
    endpoint against the expected release tag and graph checksum, and only then
@@ -121,7 +121,7 @@ moved; change dependencies in the owning `.csproj`, not in this repository.
 | `graphs/repositories.mmd` | Generated repository dependency flowchart |
 | `mcp/` | TypeScript Cloudflare Worker, deterministic packer, and MCP tests |
 | `.github/workflows/update-graphs.yml` | Mirror-triggered graph PR automation |
-| `.github/workflows/ci.yml` | Pull-request and `main` validation; never deploys |
+| `.github/workflows/ci.yml` | Pull-request and `master` validation; never deploys |
 | `.github/workflows/release.yml` | Strict tag-only MCP and HTML publication |
 
 `mcp/.generated/`, `mcp/node_modules/`, and `.graphify-cache/` are disposable and

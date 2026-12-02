@@ -3,7 +3,7 @@ name: Validate
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [master]
 
 permissions:
   contents: read
@@ -47,7 +47,7 @@ jobs:
 
       - name: Pack production graph
         working-directory: mcp
-        run: npm run pack:graph -- --graph ../graphify-out/graph.json --out .generated/assets --tag v0.0.0-ci --commit "$GITHUB_SHA"
+        run: npm run pack:graph -- --graph ../graphify-out/graph.json --out .generated/assets --tag 0.0.0 --commit "$GITHUB_SHA"
 
       - name: Test MCP in the Cloudflare runtime
         working-directory: mcp

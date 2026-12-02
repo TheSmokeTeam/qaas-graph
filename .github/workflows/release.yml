@@ -2,7 +2,7 @@ name: Release graph
 
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["*.*.*"]
 
 permissions:
   contents: read
@@ -25,15 +25,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate strict release tag and main ancestry
+      - name: Validate strict release tag and master ancestry
         run: |
           set -euo pipefail
-          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Release tags must be strict semantic versions such as v1.2.3." >&2
+          if [[ ! "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release tags must be strict semantic versions such as 1.0.0." >&2
             exit 1
           fi
-          git fetch --no-tags origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master
 
       - name: Install Python
         uses: actions/setup-python@v7

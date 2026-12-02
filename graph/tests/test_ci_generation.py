@@ -35,11 +35,11 @@ class CIContractTests(unittest.TestCase):
         self.assertNotIn("deploy-pages", workflow)
         self.assertNotIn("wrangler deploy", workflow)
 
-    def test_ci_validates_main_and_pull_requests_without_deploying(self) -> None:
+    def test_ci_validates_master_and_pull_requests_without_deploying(self) -> None:
         workflow = CI_WORKFLOW.read_text(encoding="utf-8")
 
         self.assertIn("pull_request:", workflow)
-        self.assertRegex(workflow, re.compile(r"push:\s+branches: \[main\]"))
+        self.assertRegex(workflow, re.compile(r"push:\s+branches: \[master\]"))
         self.assertIn("npm ci", workflow)
         self.assertIn("wrangler deploy --dry-run", workflow)
         self.assertNotIn("cloudflare/wrangler-action", workflow)
@@ -48,8 +48,10 @@ class CIContractTests(unittest.TestCase):
     def test_release_is_strictly_tag_gated_and_smokes_before_pages(self) -> None:
         workflow = RELEASE_WORKFLOW.read_text(encoding="utf-8")
 
-        self.assertIn('tags: ["v*.*.*"]', workflow)
-        self.assertIn("git merge-base --is-ancestor", workflow)
+        self.assertIn('tags: ["*.*.*"]', workflow)
+        self.assertIn('=~ ^[0-9]+\\.[0-9]+\\.[0-9]+$', workflow)
+        self.assertIn('git fetch --no-tags origin master', workflow)
+        self.assertIn('git merge-base --is-ancestor "$GITHUB_SHA" origin/master', workflow)
         self.assertIn("cloudflare/wrangler-action@v4", workflow)
         self.assertIn("secrets.CLOUDFLARE_API_TOKEN", workflow)
         self.assertIn("secrets.CLOUDFLARE_ACCOUNT_ID", workflow)

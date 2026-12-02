@@ -39,7 +39,7 @@ describe("packGraph", () => {
   it("creates a deterministic, versioned, queryable pack", async () => {
     const first = await temporaryDirectory();
     const second = await temporaryDirectory();
-    const release = { tag: "v1.2.3", commit: "abc123" };
+    const release = { tag: "1.0.0", commit: "abc123" };
 
     await packGraph(FIXTURE, first, release);
     await packGraph(FIXTURE, second, release);
