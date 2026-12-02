@@ -74,38 +74,6 @@ describe("public MCP Worker boundary", () => {
     expect(host.status).toBe(403);
   });
 
-  it("accepts only the alpha Worker environment hostname", async () => {
-    const alpha = await worker.fetch(new Request(
-      "https://qaas-graph-mcp-alpha.example.workers.dev/mcp",
-      {
-        method: "POST",
-        headers: {
-          accept: "application/json, text/event-stream",
-          "content-type": "application/json",
-          host: "qaas-graph-mcp-alpha.example.workers.dev",
-        },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "initialize",
-          params: {
-            protocolVersion: "2025-11-25",
-            capabilities: {},
-            clientInfo: { name: "test", version: "1.0.0" },
-          },
-        }),
-      },
-    ), env, ctx);
-    const foreignWorker = await worker.fetch(
-      new Request("https://other.example.workers.dev/mcp"),
-      env,
-      ctx,
-    );
-
-    expect(alpha.status).toBe(200);
-    expect(foreignWorker.status).toBe(403);
-  });
-
   it("serves only the exact /mcp route and never exposes packed assets", async () => {
     const root = await worker.fetch(new Request("https://mcp.qaas.online/"), env, ctx);
     const asset = await worker.fetch(

@@ -85,12 +85,4 @@ describe("release helpers", () => {
     );
   });
 
-  it("retries only while a new workers.dev route is activating", async () => {
-    const { isWorkerRoutePending } = await import("../scripts/smoke-checks.ts");
-
-    expect(isWorkerRoutePending(404, JSON.stringify({ error_code: 1042 }))).toBe(true);
-    expect(isWorkerRoutePending(404, JSON.stringify({ error_code: 10007 }))).toBe(false);
-    expect(isWorkerRoutePending(500, JSON.stringify({ error_code: 1042 }))).toBe(false);
-    expect(isWorkerRoutePending(404, "not JSON")).toBe(false);
-  });
 });

@@ -12,12 +12,6 @@
       "custom_domain": true
     }
   ],
-  "env": {
-    "alpha": {
-      "workers_dev": true,
-      "routes": []
-    }
-  },
   "assets": {
     "directory": ".generated/assets",
     "binding": "ASSETS",

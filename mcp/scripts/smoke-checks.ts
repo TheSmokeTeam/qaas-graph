@@ -7,15 +7,6 @@ type SmokeStats = {
   };
 };
 
-export function isWorkerRoutePending(status: number, body: string): boolean {
-  if (status !== 404) return false;
-  try {
-    return (JSON.parse(body) as { error_code?: unknown }).error_code === 1042;
-  } catch {
-    return false;
-  }
-}
-
 export function assertSmokeIdentity(
   stats: SmokeStats,
   expectedTag?: string,
