@@ -4,8 +4,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-02",
   "workers_dev": false,
-  "preview_urls": true,
-  "previews": {},
+  "preview_urls": false,
   "routes": [
     {
       "pattern": "mcp.qaas.online",
@@ -13,6 +12,12 @@
       "custom_domain": true
     }
   ],
+  "env": {
+    "alpha": {
+      "workers_dev": true,
+      "routes": []
+    }
+  },
   "assets": {
     "directory": ".generated/assets",
     "binding": "ASSETS",

@@ -100,16 +100,27 @@ jobs:
             echo "No previous Worker version exists; this is the first Worker release."
           fi
 
-      - name: Deploy MCP preview
+      - name: Remove stale MCP preview
         if: github.ref_name == '0.0.1-alpha'
-        id: preview
+        uses: cloudflare/wrangler-action@v4
+        continue-on-error: true
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: mcp
+          wranglerVersion: "4.170.0"
+          command: preview delete --name alpha --skip-confirmation
+
+      - name: Deploy MCP alpha Worker
+        if: github.ref_name == '0.0.1-alpha'
+        id: alpha
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: mcp
           wranglerVersion: "4.170.0"
-          command: preview --name alpha --message "QaaS graph ${{ github.ref_name }}"
+          command: deploy --env alpha --message "QaaS graph ${{ github.ref_name }}"
 
       - name: Deploy MCP Worker
         if: github.ref_name != '0.0.1-alpha'
@@ -122,11 +133,11 @@ jobs:
           wranglerVersion: "4.170.0"
           command: deploy --message "QaaS graph ${{ github.ref_name }}"
 
-      - name: Smoke test MCP preview
+      - name: Smoke test MCP alpha Worker
         if: github.ref_name == '0.0.1-alpha'
         working-directory: mcp
         env:
-          MCP_ENDPOINT: ${{ steps.preview.outputs.preview-url }}/mcp
+          MCP_ENDPOINT: ${{ steps.alpha.outputs.deployment-url }}/mcp
         run: |
           expected_graph_sha="$(node -p "JSON.parse(require('node:fs').readFileSync('.generated/assets/manifest.json', 'utf8')).graph_sha256")"
           npm run smoke -- "$MCP_ENDPOINT" "$GITHUB_REF_NAME" "$expected_graph_sha"
@@ -174,3 +185,17 @@ jobs:
           GitHub Pages remains unchanged. Fix the problem and publish a new patch
           tag, or manually disable the `mcp.qaas.online` Worker route.
           EOF
+
+      - name: Remove MCP alpha Worker
+        if: always() && github.ref_name == '0.0.1-alpha'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          status="$(curl --silent --show-error \
+            --output alpha-delete.json \
+            --write-out '%{http_code}' \
+            --request DELETE \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/qaas-graph-mcp-alpha")"
+          test "$status" = "200"

@@ -74,15 +74,15 @@ describe("public MCP Worker boundary", () => {
     expect(host.status).toBe(403);
   });
 
-  it("accepts only the alpha Worker preview hostname", async () => {
-    const preview = await worker.fetch(new Request(
-      "https://alpha-qaas-graph-mcp.example.workers.dev/mcp",
+  it("accepts only the alpha Worker environment hostname", async () => {
+    const alpha = await worker.fetch(new Request(
+      "https://qaas-graph-mcp-alpha.example.workers.dev/mcp",
       {
         method: "POST",
         headers: {
           accept: "application/json, text/event-stream",
           "content-type": "application/json",
-          host: "alpha-qaas-graph-mcp.example.workers.dev",
+          host: "qaas-graph-mcp-alpha.example.workers.dev",
         },
         body: JSON.stringify({
           jsonrpc: "2.0",
@@ -96,14 +96,14 @@ describe("public MCP Worker boundary", () => {
         }),
       },
     ), env, ctx);
-    const foreignPreview = await worker.fetch(
+    const foreignWorker = await worker.fetch(
       new Request("https://other.example.workers.dev/mcp"),
       env,
       ctx,
     );
 
-    expect(preview.status).toBe(200);
-    expect(foreignPreview.status).toBe(403);
+    expect(alpha.status).toBe(200);
+    expect(foreignWorker.status).toBe(403);
   });
 
   it("serves only the exact /mcp route and never exposes packed assets", async () => {

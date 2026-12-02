@@ -7,7 +7,7 @@ import { registerGraphTools } from "./tools.ts";
 
 
 const MCP_HOST = "mcp.qaas.online";
-const MCP_ALPHA_HOST = /^alpha-qaas-graph-mcp\.[a-z0-9-]+\.workers\.dev$/;
+const MCP_ALPHA_HOST = /^qaas-graph-mcp-alpha\.[a-z0-9-]+\.workers\.dev$/;
 const MCP_ROUTE = "/mcp";
 
 export interface Env {
