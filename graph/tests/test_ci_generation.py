@@ -55,6 +55,8 @@ class CIContractTests(unittest.TestCase):
         self.assertIn("cloudflare/wrangler-action@v4", workflow)
         self.assertIn("secrets.CLOUDFLARE_API_TOKEN", workflow)
         self.assertIn("secrets.CLOUDFLARE_ACCOUNT_ID", workflow)
+        self.assertIn("preview --name alpha", workflow)
+        self.assertIn("steps.preview.outputs.preview-url", workflow)
         self.assertLess(workflow.index("Smoke test MCP"), workflow.index("Deploy to GitHub Pages"))
         self.assertIn("wrangler rollback", workflow)
         self.assertIn("No previous Worker version exists", workflow)

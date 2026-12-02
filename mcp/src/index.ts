@@ -7,6 +7,7 @@ import { registerGraphTools } from "./tools.ts";
 
 
 const MCP_HOST = "mcp.qaas.online";
+const MCP_ALPHA_HOST = /^alpha-qaas-graph-mcp\.[a-z0-9-]+\.workers\.dev$/;
 const MCP_ROUTE = "/mcp";
 
 export interface Env {
@@ -22,7 +23,9 @@ export function createGraphServer(assets: AssetFetcher): McpServer {
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (url.hostname !== MCP_HOST) return new Response("Forbidden", { status: 403 });
+    if (url.hostname !== MCP_HOST && !MCP_ALPHA_HOST.test(url.hostname)) {
+      return new Response("Forbidden", { status: 403 });
+    }
     if (request.headers.has("origin")) return new Response("Forbidden", { status: 403 });
     if (url.pathname !== MCP_ROUTE) return new Response("Not found", { status: 404 });
 
@@ -30,7 +33,7 @@ export default {
       () => createGraphServer(env.ASSETS),
       {
         route: MCP_ROUTE,
-        allowedHostnames: [MCP_HOST],
+        allowedHostnames: [url.hostname],
         allowedOriginHostnames: [],
         corsOptions: false,
       },
