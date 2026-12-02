@@ -109,7 +109,7 @@ jobs:
         working-directory: mcp
         run: |
           expected_graph_sha="$(node -p "JSON.parse(require('node:fs').readFileSync('.generated/assets/manifest.json', 'utf8')).graph_sha256")"
-          npm run smoke -- https://mcp.qaas.online/mcp "$GITHUB_REF_NAME" "$expected_graph_sha"
+          npm run smoke -- https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp "$GITHUB_REF_NAME" "$expected_graph_sha"
 
       - name: Prepare tagged HTML
         run: |
@@ -145,5 +145,5 @@ jobs:
 
           No previous Worker version exists. The first Worker may be live while
           GitHub Pages remains unchanged. Fix the problem and publish a new patch
-          tag, or manually disable the `mcp.qaas.online` Worker route.
+          tag, or manually disable the `qaas-graph-mcp` workers.dev route.
           EOF

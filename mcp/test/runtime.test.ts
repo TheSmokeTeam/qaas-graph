@@ -7,12 +7,12 @@ const worker = exports as unknown as {
 };
 
 async function rpc(body: Record<string, unknown>) {
-  const response = await worker.default.fetch(new Request("https://mcp.qaas.online/mcp", {
+  const response = await worker.default.fetch(new Request("https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp", {
     method: "POST",
     headers: {
       accept: "application/json, text/event-stream",
       "content-type": "application/json",
-      host: "mcp.qaas.online",
+      host: "qaas-graph-mcp.smoketeam1502.workers.dev",
     },
     body: JSON.stringify(body),
   }));
@@ -58,7 +58,9 @@ describe("Cloudflare runtime", () => {
   });
 
   it("keeps direct assets private in the Workers runtime", async () => {
-    const response = await worker.default.fetch("https://mcp.qaas.online/manifest.json");
+    const response = await worker.default.fetch(
+      "https://qaas-graph-mcp.smoketeam1502.workers.dev/manifest.json",
+    );
     expect(response.status).toBe(404);
   });
 });

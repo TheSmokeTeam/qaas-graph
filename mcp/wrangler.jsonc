@@ -3,15 +3,8 @@
   "name": "qaas-graph-mcp",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-02",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
-  "routes": [
-    {
-      "pattern": "mcp.qaas.online",
-      "zone_name": "qaas.online",
-      "custom_domain": true
-    }
-  ],
   "assets": {
     "directory": ".generated/assets",
     "binding": "ASSETS",

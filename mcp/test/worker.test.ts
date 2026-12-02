@@ -29,12 +29,12 @@ let output: string;
 let env: Env;
 
 async function call(body: Record<string, unknown>): Promise<Response> {
-  return worker.fetch(new Request("https://mcp.qaas.online/mcp", {
+  return worker.fetch(new Request("https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp", {
     method: "POST",
     headers: {
       accept: "application/json, text/event-stream",
       "content-type": "application/json",
-      host: "mcp.qaas.online",
+      host: "qaas-graph-mcp.smoketeam1502.workers.dev",
     },
     body: JSON.stringify(body),
   }), env, ctx);
@@ -65,19 +65,23 @@ afterAll(async () => {
 
 describe("public MCP Worker boundary", () => {
   it("rejects every browser Origin and every foreign hostname", async () => {
-    const origin = await worker.fetch(new Request("https://mcp.qaas.online/mcp", {
-      headers: { origin: "https://mcp.qaas.online" },
+    const origin = await worker.fetch(new Request("https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp", {
+      headers: { origin: "https://qaas-graph-mcp.smoketeam1502.workers.dev" },
     }), env, ctx);
-    const host = await worker.fetch(new Request("https://other.example/mcp"), env, ctx);
+    const host = await worker.fetch(new Request("https://mcp.qaas.online/mcp"), env, ctx);
 
     expect(origin.status).toBe(403);
     expect(host.status).toBe(403);
   });
 
   it("serves only the exact /mcp route and never exposes packed assets", async () => {
-    const root = await worker.fetch(new Request("https://mcp.qaas.online/"), env, ctx);
+    const root = await worker.fetch(
+      new Request("https://qaas-graph-mcp.smoketeam1502.workers.dev/"),
+      env,
+      ctx,
+    );
     const asset = await worker.fetch(
-      new Request("https://mcp.qaas.online/manifest.json"),
+      new Request("https://qaas-graph-mcp.smoketeam1502.workers.dev/manifest.json"),
       env,
       ctx,
     );

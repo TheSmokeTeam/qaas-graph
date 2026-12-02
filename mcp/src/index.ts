@@ -6,7 +6,7 @@ import { GraphStore } from "./graph-store.ts";
 import { registerGraphTools } from "./tools.ts";
 
 
-const MCP_HOST = "mcp.qaas.online";
+const MCP_HOST = "qaas-graph-mcp.smoketeam1502.workers.dev";
 const MCP_ROUTE = "/mcp";
 
 export interface Env {

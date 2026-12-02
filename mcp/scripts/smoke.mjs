@@ -2,7 +2,7 @@
 
 import { assertSmokeIdentity } from "./smoke-checks.ts";
 
-const endpoint = process.argv[2] ?? "https://mcp.qaas.online/mcp";
+const endpoint = process.argv[2] ?? "https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp";
 const expectedTag = process.argv[3];
 const expectedGraphSha = process.argv[4];
 const toolNames = [

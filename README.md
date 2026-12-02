@@ -3,7 +3,7 @@
 This repository builds and publishes the architecture graph for the QaaS
 ecosystem. Query the current graph through the public, read-only MCP endpoint:
 
-**`https://mcp.qaas.online/mcp`**
+**`https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp`**
 
 The interactive HTML view is published at
 [thesmoketeam.github.io/qaas-graph](https://thesmoketeam.github.io/qaas-graph/).
@@ -17,7 +17,7 @@ Use Streamable HTTP with no authentication. A typical client configuration is:
 {
   "mcpServers": {
     "qaas-graph": {
-      "url": "https://mcp.qaas.online/mcp"
+      "url": "https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp"
     }
   }
 }
@@ -63,10 +63,10 @@ Graph creation and publication are separate on purpose:
 If a later release step fails, CI rolls the Worker back to the version that was
 active before the release. On the first release there is no rollback target; CI
 reports that explicitly, and recovery is a fixed patch tag or manually disabling
-the Worker route. The release fails before deployment if Cloudflare cannot prove
-the prior state or if the Worker is serving split traffic. Cloudflare Workers and
-GitHub Pages are separate providers, so the workflow does not claim transactional
-cross-provider deployment.
+the `qaas-graph-mcp` workers.dev route. The release fails before deployment if
+Cloudflare cannot prove the prior state or if the Worker is serving split
+traffic. Cloudflare Workers and GitHub Pages are separate providers, so the
+workflow does not claim transactional cross-provider deployment.
 
 Two PackageMirror modes do not dispatch a graph update: push validation, and
 `docs_drift_check_only: true` runs. The PackageMirror dispatch token needs
@@ -161,8 +161,7 @@ use uv, `pyproject.toml`, or `uv.lock`.
 Before the first release tag:
 
 - Enable GitHub Pages with GitHub Actions as its source.
-- Keep `qaas.online` active in Cloudflare and ensure no existing DNS record
-  conflicts with the `mcp.qaas.online` Worker custom domain.
+- Keep the account's `smoketeam1502.workers.dev` subdomain enabled.
 - Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub **Actions
   repository secrets**. Dependabot secrets are not visible to the release job.
 
