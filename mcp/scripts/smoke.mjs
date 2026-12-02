@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 
-import { assertSmokeIdentity } from "./smoke-checks.ts";
+import { setTimeout as delay } from "node:timers/promises";
+
+import { assertSmokeIdentity, isWorkerRoutePending } from "./smoke-checks.ts";
 
 const endpoint = process.argv[2] ?? "https://mcp.qaas.online/mcp";
 const expectedTag = process.argv[3];
@@ -16,23 +18,31 @@ const toolNames = [
 ];
 
 async function rpc(id, method, params) {
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      accept: "application/json, text/event-stream",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
-  });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`${method} failed with HTTP ${response.status}: ${text}`);
-  const data = response.headers.get("content-type")?.includes("text/event-stream")
-    ? text.split("\n").find((line) => line.startsWith("data: "))?.slice(6)
-    : text;
-  if (!data) throw new Error(`${method} returned no MCP response`);
-  const body = JSON.parse(data);
-  if (body.error) throw new Error(`${method} failed: ${JSON.stringify(body.error)}`);
-  return body.result;
+  for (let attempt = 1; attempt <= 10; attempt += 1) {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+    });
+    const text = await response.text();
+    if (!response.ok) {
+      if (attempt < 10 && isWorkerRoutePending(response.status, text)) {
+        await delay(2_000);
+        continue;
+      }
+      throw new Error(`${method} failed with HTTP ${response.status}: ${text}`);
+    }
+    const data = response.headers.get("content-type")?.includes("text/event-stream")
+      ? text.split("\n").find((line) => line.startsWith("data: "))?.slice(6)
+      : text;
+    if (!data) throw new Error(`${method} returned no MCP response`);
+    const body = JSON.parse(data);
+    if (body.error) throw new Error(`${method} failed: ${JSON.stringify(body.error)}`);
+    return body.result;
+  }
 }
 
 await rpc(1, "initialize", {

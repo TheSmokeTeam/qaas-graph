@@ -122,6 +122,22 @@ jobs:
           wranglerVersion: "4.170.0"
           command: deploy --env alpha --message "QaaS graph ${{ github.ref_name }}"
 
+      - name: Enable MCP alpha workers.dev route
+        if: github.ref_name == '0.0.1-alpha'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          status="$(curl --silent --show-error \
+            --output alpha-subdomain.json \
+            --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data '{"enabled":true,"previews_enabled":false}' \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/qaas-graph-mcp-alpha/subdomain")"
+          test "$status" = "200"
+
       - name: Deploy MCP Worker
         if: github.ref_name != '0.0.1-alpha'
         id: worker

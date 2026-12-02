@@ -57,6 +57,7 @@ class CIContractTests(unittest.TestCase):
         self.assertIn("secrets.CLOUDFLARE_ACCOUNT_ID", workflow)
         self.assertIn("deploy --env alpha", workflow)
         self.assertIn("steps.alpha.outputs.deployment-url", workflow)
+        self.assertIn("workers/scripts/qaas-graph-mcp-alpha/subdomain", workflow)
         self.assertIn("workers/scripts/qaas-graph-mcp-alpha", workflow)
         self.assertLess(workflow.index("Smoke test MCP"), workflow.index("Deploy to GitHub Pages"))
         self.assertIn("wrangler rollback", workflow)
