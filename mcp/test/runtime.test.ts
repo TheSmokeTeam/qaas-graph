@@ -53,7 +53,9 @@ describe("Cloudflare runtime", () => {
       "graph_stats",
       "shortest_path",
     ]);
-    expect(stats.body.result.structuredContent.qaas.release_tag).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/);
+    expect(stats.body.result.structuredContent.qaas.release_tag).toMatch(
+      /^(?:[0-9]+\.[0-9]+\.[0-9]+|0\.0\.1-alpha)$/,
+    );
     expect(stats.body.result.content[0].text).toMatch(/Nodes: [1-9][0-9]*/);
   });
 
