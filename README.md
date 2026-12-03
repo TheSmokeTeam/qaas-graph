@@ -153,8 +153,7 @@ Linux CI also runs `npm run test:runtime` inside Cloudflare's native local
 Workers runtime after packing the graph. That runtime requires macOS 13.5 or
 newer when run on a Mac.
 
-The project uses `graph/requirements.txt` and `mcp/package-lock.json`; it does not
-use uv, `pyproject.toml`, or `uv.lock`.
+The project uses `graph/requirements.txt` and `mcp/package-lock.json`.
 
 ## One-time deployment setup
 
