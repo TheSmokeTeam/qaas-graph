@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { assertSmokeIdentity } from "./smoke-checks.ts";
+import { assertSmokeIdentity, fetchWorkerRoute } from "./smoke-checks.ts";
 
 const endpoint = process.argv[2] ?? "https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp";
 const expectedTag = process.argv[3];
@@ -16,15 +16,14 @@ const toolNames = [
 ];
 
 async function rpc(id, method, params) {
-  const response = await fetch(endpoint, {
+  const { response, text } = await fetchWorkerRoute(() => fetch(endpoint, {
     method: "POST",
     headers: {
       accept: "application/json, text/event-stream",
       "content-type": "application/json",
     },
     body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
-  });
-  const text = await response.text();
+  }));
   if (!response.ok) throw new Error(`${method} failed with HTTP ${response.status}: ${text}`);
   const data = response.headers.get("content-type")?.includes("text/event-stream")
     ? text.split("\n").find((line) => line.startsWith("data: "))?.slice(6)
