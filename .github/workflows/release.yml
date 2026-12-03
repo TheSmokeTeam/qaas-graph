@@ -1,0 +1,149 @@
+name: Release graph
+
+on:
+  push:
+    tags: ["*.*.*"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: graph-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate strict release tag and master ancestry
+        run: |
+          set -euo pipefail
+          if [[ ! "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Release tags must be strict semantic versions such as 1.0.0." >&2
+            exit 1
+          fi
+          git fetch --no-tags origin master
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install graph tooling
+        run: python -m pip install -r graph/requirements.txt
+
+      - name: Test graph tooling and CI contracts
+        run: python -m unittest discover -s graph/tests -v
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      - name: Install MCP dependencies
+        working-directory: mcp
+        run: npm ci
+
+      - name: Type-check and test MCP
+        working-directory: mcp
+        run: npm run typecheck && npm test
+
+      - name: Pack tagged graph once
+        working-directory: mcp
+        run: npm run pack:graph -- --graph ../graphify-out/graph.json --out .generated/assets --tag "$GITHUB_REF_NAME" --commit "$GITHUB_SHA"
+
+      - name: Test MCP in the Cloudflare runtime
+        working-directory: mcp
+        run: npm run test:runtime
+
+      - name: Validate Cloudflare bundle
+        working-directory: mcp
+        run: npx wrangler deploy --dry-run
+
+      - name: Capture active Worker version
+        id: previous
+        working-directory: mcp
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          status="$(curl --silent --show-error \
+            --output previous-deployments.json \
+            --write-out '%{http_code}' \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts/qaas-graph-mcp/deployments")"
+          capture="$(node scripts/active-version.mjs "$status" < previous-deployments.json)"
+          state="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).state)' "$capture")"
+          version_id="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).version_id)' "$capture")"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "version_id=$version_id" >> "$GITHUB_OUTPUT"
+          if [[ "$state" == "none" ]]; then
+            echo "No previous Worker version exists; this is the first Worker release."
+          fi
+
+      - name: Deploy MCP Worker
+        id: worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: mcp
+          wranglerVersion: "4.170.0"
+          command: deploy --message "QaaS graph ${{ github.ref_name }}"
+
+      - name: Smoke test MCP
+        working-directory: mcp
+        run: |
+          expected_graph_sha="$(node -p "JSON.parse(require('node:fs').readFileSync('.generated/assets/manifest.json', 'utf8')).graph_sha256")"
+          npm run smoke -- https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp "$GITHUB_REF_NAME" "$expected_graph_sha"
+
+      - name: Prepare tagged HTML
+        run: |
+          mkdir -p pages
+          cp graphify-out/graph.html pages/index.html
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages
+
+      - name: Deploy to GitHub Pages
+        id: pages
+        uses: actions/deploy-pages@v5
+
+      - name: Roll back Worker after a later release failure
+        if: ${{ failure() && steps.worker.outcome == 'success' && steps.previous.outputs.version_id != '' }}
+        working-directory: mcp
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS_VERSION_ID: ${{ steps.previous.outputs.version_id }}
+        run: npx wrangler rollback "$PREVIOUS_VERSION_ID" --message "Rollback after failed release $GITHUB_REF_NAME"
+
+      - name: Explain first-release recovery
+        if: ${{ failure() && steps.worker.outcome == 'success' && steps.previous.outputs.state == 'none' }}
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ## First Worker release could not be rolled back
+
+          No previous Worker version exists. The first Worker may be live while
+          GitHub Pages remains unchanged. Fix the problem and publish a new patch
+          tag, or manually disable the `qaas-graph-mcp` workers.dev route.
+          EOF

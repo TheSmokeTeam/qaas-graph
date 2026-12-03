@@ -21,6 +21,8 @@ venv/
 .coverage
 .coverage.*
 htmlcov/
+node_modules/
+mcp/.generated/
 
 # Local configuration and secrets
 .env

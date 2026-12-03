@@ -3,12 +3,12 @@ set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_dir="$(cd -- "$script_dir/.." && pwd)"
-registry="$repo_dir/repositories.yml"
+registry="$script_dir/repositories.yml"
 force=""
 
 usage() {
   cat <<'EOF'
-Usage: scripts/generate.sh [--force]
+Usage: graph/generate.sh [--force]
 
   --force  Force Graphify to rescan every repository
 EOF
@@ -34,7 +34,7 @@ fi
 
 cd "$repo_dir"
 
-uv run --project "$repo_dir" --locked python scripts/generate_flowchart.py \
+python graph/generate_flowchart.py \
   --registry "$registry" \
   --output-dir "$repo_dir/graphs" \
   --readme "$repo_dir/README.md"
@@ -43,14 +43,14 @@ mkdir -p "$repo_dir/.graphify-cache" "$repo_dir/graphify-out"
 graph_files=()
 while IFS=$'\t' read -r name path; do
   output="$repo_dir/.graphify-cache/$name"
-  uv run --project "$repo_dir" --locked graphify extract "$path" --code-only --out "$output" $force
+  graphify extract "$path" --code-only --out "$output" $force
   graph_file="$output/graphify-out/graph.json"
   if [[ ! -f "$graph_file" ]]; then
     echo "Graphify did not create $graph_file" >&2
     exit 1
   fi
   graph_files+=("$graph_file")
-done < <(uv run --project "$repo_dir" --locked python scripts/generate_flowchart.py --registry "$registry" --list-repositories)
+done < <(python graph/generate_flowchart.py --registry "$registry" --list-repositories)
 
-uv run --project "$repo_dir" --locked graphify merge-graphs "${graph_files[@]}" --out "$repo_dir/graphify-out/graph.json"
-uv run --project "$repo_dir" --locked graphify export html --graph "$repo_dir/graphify-out/graph.json"
+graphify merge-graphs "${graph_files[@]}" --out "$repo_dir/graphify-out/graph.json"
+graphify export html --graph "$repo_dir/graphify-out/graph.json"

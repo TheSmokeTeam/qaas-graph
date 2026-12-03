@@ -1,14 +1,88 @@
 # QaaS ecosystem graph
 
-This repository is the reproducible architecture map for the QaaS repositories.
-It keeps two complementary views:
+This repository builds and publishes the architecture graph for the QaaS
+ecosystem. Query the current graph through the public, read-only MCP endpoint:
 
-**[Open the interactive QaaS ecosystem graph](https://thesmoketeam.github.io/qaas-graph/)**
+**`https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp`**
 
-- `graphs/repositories.mmd` is the repository-level dependency flowchart generated from the explicit relationships in `repositories.yml`.
-- `graphify-out/graph.json` and `graphify-out/graph.html` are the merged code-level Graphify graph and interactive visualization.
+The interactive HTML view is published at
+[thesmoketeam.github.io/qaas-graph](https://thesmoketeam.github.io/qaas-graph/).
+Both surfaces are released from the same tagged `graphify-out/graph.json`.
 
-Arrows point from the consuming repository to the repository that produces its dependency.
+## Connect an MCP client
+
+Use Streamable HTTP with no authentication. A typical client configuration is:
+
+```json
+{
+  "mcpServers": {
+    "qaas-graph": {
+      "url": "https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp"
+    }
+  }
+}
+```
+
+The server exposes exactly the seven Graphify graph tools:
+
+| Tool | Purpose |
+| --- | --- |
+| `query_graph` | Traverse relevant code relationships with bounded BFS or DFS |
+| `get_node` | Resolve a label or node ID and return its source provenance |
+| `get_neighbors` | Return both incoming and outgoing relationships |
+| `get_community` | List nodes in a detected graph community |
+| `god_nodes` | Return the highest-degree nodes |
+| `graph_stats` | Return counts, graph checksum, and release provenance |
+| `shortest_path` | Find a bounded directed or undirected path |
+
+The endpoint is public and deliberately rejects browser `Origin` requests. MCP
+clients normally send no `Origin` header. Requests are bounded by fixed asset,
+decoded-byte, traversal, result, and output limits so the service can run on the
+Cloudflare Workers free tier. Truncated results identify the exhausted budget;
+a truncated path search never claims that no path exists.
+
+## Release flow
+
+Graph creation and publication are separate on purpose:
+
+1. A successful `QaaS.PackageMirror` sync dispatches
+   `qaas-package-mirror-synced` to this repository.
+2. `Update ecosystem graphs` checks out all registered QaaS repositories,
+   discovers repository dependencies from their `.csproj` files, rebuilds the
+   merged Graphify graph, and opens or refreshes
+   `automation/update-graphs` when artifacts changed.
+3. A maintainer reviews and manually merges that pull request.
+4. Merging runs validation only. It does not publish HTML or MCP.
+5. A maintainer creates a strict semantic-version tag such as `1.0.0` on a
+   commit contained in `master`.
+6. `Release graph` validates and packs that tagged graph once, deploys the MCP
+   Worker and its private static-asset graph pack, smoke-tests the public MCP
+   endpoint against the expected release tag and graph checksum, and only then
+   deploys the tagged HTML to GitHub Pages.
+
+If a later release step fails, CI rolls the Worker back to the version that was
+active before the release. On the first release there is no rollback target; CI
+reports that explicitly, and recovery is a fixed patch tag or manually disabling
+the `qaas-graph-mcp` workers.dev route. The release fails before deployment if
+Cloudflare cannot prove the prior state or if the Worker is serving split
+traffic. Cloudflare Workers and GitHub Pages are separate providers, so the
+workflow does not claim transactional cross-provider deployment.
+
+Two PackageMirror modes do not dispatch a graph update: push validation, and
+`docs_drift_check_only: true` runs. The PackageMirror dispatch token needs
+`Contents: write` permission for this repository. Private source checkouts use
+the optional `QAAS_GRAPH_TOKEN` repository secret.
+
+## Repository dependency view
+
+`graph/repositories.yml` contains only the source-repository registry. Dependency
+edges are not maintained in YAML. During CI,
+`graph/generate_flowchart.py` scans each registered repository's `.csproj` files
+and derives in-registry edges from `PackageReference` and `ProjectReference`.
+External package references are ignored.
+
+Arrows point from a consuming repository to the repository that provides its
+dependency.
 
 <!-- repository-graph:start -->
 ```mermaid
@@ -33,118 +107,62 @@ flowchart LR
 ```
 <!-- repository-graph:end -->
 
-## Update the graphs
+The Mermaid block and `graphs/repositories.mmd` are generated together. Update
+the repository registry when a source repository is added, removed, renamed, or
+moved; change dependencies in the owning `.csproj`, not in this repository.
 
-Graph generation is CI-only. Do not clone the QaaS source repositories or
-regenerate graph artifacts on a workstation.
+## Repository layout
 
-To request an update, run the
-[Update ecosystem graphs workflow](https://github.com/TheSmokeTeam/qaas-graph/actions/workflows/update-graphs.yml)
-from the GitHub Actions page. The same workflow accepts the
-`qaas-package-mirror-synced` repository-dispatch event emitted after a successful
-full `QaaS.PackageMirror` sync. It has no scheduled run.
+| Path | Purpose |
+| --- | --- |
+| `graph/` | Python graph generation, registry, requirements, and tests |
+| `graphify-out/graph.json` | Canonical merged Graphify graph committed by the update PR |
+| `graphify-out/graph.html` | Interactive view committed by the update PR |
+| `graphs/repositories.mmd` | Generated repository dependency flowchart |
+| `mcp/` | TypeScript Cloudflare Worker, deterministic packer, and MCP tests |
+| `.github/workflows/update-graphs.yml` | Mirror-triggered graph PR automation |
+| `.github/workflows/ci.yml` | Pull-request and `master` validation; never deploys |
+| `.github/workflows/release.yml` | Strict tag-only MCP and HTML publication |
 
-The workflow checks out every source repository, runs the tests, rebuilds both
-graph views, and opens or refreshes the `automation/update-graphs` pull request
-when committed artifacts changed. Review and merge that pull request entirely on
-GitHub. `scripts/generate.sh` intentionally refuses to run outside GitHub Actions
-so the CI environment remains the single graph producer.
+`mcp/.generated/`, `mcp/node_modules/`, and `.graphify-cache/` are disposable and
+ignored. The generated MCP asset pack is never committed; release CI produces it
+from the tagged canonical graph.
 
-### Automation flow
+## Local validation
 
-1. A full PackageMirror sync is started with `workflow_dispatch`.
-2. If the sync fails, the chain stops. If it succeeds, PackageMirror dispatches
-   the `qaas-package-mirror-synced` event to this repository.
-3. The `Update ecosystem graphs` workflow checks out the registered source
-   repositories, runs the tests, and regenerates the graph artifacts.
-4. If the artifacts are unchanged, the workflow finishes without a pull request.
-5. If they changed, the workflow opens or updates the
-   `automation/update-graphs` pull request.
-6. Merging that pull request into `main` starts the `Deploy interactive graph`
-   workflow, which publishes the interactive graph to GitHub Pages.
-
-### How artifact changes are detected
-
-The generated artifacts are `graphs/repositories.mmd`,
-`graphify-out/graph.json`, and `graphify-out/graph.html`. The marker-delimited
-Mermaid block in this README is generated from the same source at the same time.
-
-After regeneration, the workflow runs:
+Graph artifact generation remains CI-only because it requires all source
+repositories. The Python helper tests can run locally with Python 3.12:
 
 ```bash
-git diff --quiet -- README.md graphs graphify-out
+python -m pip install -r graph/requirements.txt
+python -m unittest discover -s graph/tests -v
 ```
 
-Git compares the regenerated contents with the versions in the commit that the
-workflow checked out. File timestamps do not matter. If all tracked contents are
-identical, the command succeeds and the workflow exits without creating a pull
-request. If any content differs, the command reports a difference and CI commits
-those paths to `automation/update-graphs`, then opens or updates its pull request.
-
-This use of *artifact* is distinct from a temporary GitHub Actions artifact. The
-graph files above are committed repository outputs. During deployment,
-`actions/upload-pages-artifact` separately packages `graphify-out/graph.html` for
-GitHub Pages.
-
-Two PackageMirror modes intentionally do not dispatch a graph update:
-
-- A push-validation run on PackageMirror `master` only builds and tests the mirror
-  implementation; it does not rebuild mirrored packages or schemas.
-- A run with `docs_drift_check_only: true` verifies generated documentation without
-  performing the normal mirror update.
-
-The PackageMirror `PACKAGE_MIRROR_TOKEN` must have `Contents: write` access to this
-repository so it can create the repository-dispatch event.
-
-### Repository registry and flowchart
-
-`repositories.yml` lists the source repositories that Graphify scans and the
-explicit dependency edges shown in the repository flowchart.
-`scripts/generate_flowchart.py` validates that every edge references registered
-repositories, then deterministically regenerates `graphs/repositories.mmd` and
-the Mermaid block in this README. Update the registry when the high-level
-repository flow changes; the flowchart is not inferred from project files.
-
-## Outputs
-
-| Path | Purpose | Commit? |
-| --- | --- | --- |
-| `repositories.yml` | Source repository registry and explicit flowchart dependencies | Yes |
-| `graphs/repositories.mmd` | Generated repository dependency flowchart | Yes |
-| `README.md` Mermaid block | Generated embedded repository flowchart | Yes |
-| `graphify-out/graph.json` | Merged code knowledge graph | Yes |
-| `graphify-out/graph.html` | Interactive code graph | Yes |
-| `.graphify-cache/` | Per-repository extraction cache | No |
-
-`.gitignore` keeps runtime state, environments, test caches, temporary Graphify
-files, and `.graphify-cache/` out of commits while deliberately leaving the final
-`graphs/` and `graphify-out/` artifacts visible to Git.
-`.graphifyignore` is separate: it prevents Graphify from recursively indexing
-the generated graph data if this repository itself is scanned. Source-repository
-scans continue to respect each source repository's own ignore rules.
-
-Code-only checks may still be run locally; they do not update graph artifacts:
+The MCP package requires Node.js 24:
 
 ```bash
-uv run --locked python -m unittest discover -s tests -v
+cd mcp
+npm ci
+npm run typecheck
+npm test
+npm run pack:graph -- --graph ../graphify-out/graph.json --out .generated/assets
+npx wrangler deploy --dry-run
 ```
 
-The repository is a non-package Python 3.12 project. Its committed `uv.lock`
-pins `graphifyy==0.9.90` and `PyYAML==6.0.3`, and `pyproject.toml` requires
-uv 0.13.7. There is no global Graphify or `requirements.txt` fallback: use the
-locked project for local tests and CI tooling. Graph artifact generation remains
-CI-only.
+Linux CI also runs `npm run test:runtime` inside Cloudflare's native local
+Workers runtime after packing the graph. That runtime requires macOS 13.5 or
+newer when run on a Mac.
 
-## CI
+The project uses `graph/requirements.txt` and `mcp/package-lock.json`; it does not
+use uv, `pyproject.toml`, or `uv.lock`.
 
-`.github/workflows/update-graphs.yml` is the only supported graph-generation
-entry point. It rebuilds both graph views on demand or after a
-`qaas-package-mirror-synced` dispatch. It opens or updates an
-`automation/update-graphs` pull request when generated artifacts change. Private
-source repositories require a
-`QAAS_GRAPH_TOKEN` repository secret with read access; public repositories can use
-the workflow token.
+## One-time deployment setup
 
-`.github/workflows/deploy-pages.yml` publishes `graphify-out/graph.html` as the
-site root whenever generated graph artifacts or the deployment workflow change on
-`main`. The live site is available at <https://thesmoketeam.github.io/qaas-graph/>.
+Before the first release tag:
+
+- Enable GitHub Pages with GitHub Actions as its source.
+- Keep the account's `smoketeam1502.workers.dev` subdomain enabled.
+- Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub **Actions
+  repository secrets**. Dependabot secrets are not visible to the release job.
+
+No D1, R2, KV, Durable Object, paid plan, or runtime database is required.

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 
-SCRIPT = Path(__file__).parents[1] / "scripts" / "generate_flowchart.py"
+SCRIPT = Path(__file__).parents[1] / "generate_flowchart.py"
 SPEC = importlib.util.spec_from_file_location("generate_flowchart", SCRIPT)
 assert SPEC and SPEC.loader
 MODULE = importlib.util.module_from_spec(SPEC)
@@ -21,11 +21,22 @@ class FlowchartTests(unittest.TestCase):
         registry.write_text(content, encoding="utf-8")
         return registry
 
-    def test_registry_paths_are_relative_and_sorted_with_explicit_dependencies(
-        self,
-    ) -> None:
+    def test_registry_paths_are_relative_and_dependencies_come_from_csproj(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            (root / "producer").mkdir()
+            (root / "consumer").mkdir()
+            (root / "producer" / "Producer.csproj").write_text(
+                "<Project><PropertyGroup><PackageId>QaaS.Producer</PackageId>"
+                "</PropertyGroup></Project>",
+                encoding="utf-8",
+            )
+            (root / "consumer" / "Consumer.csproj").write_text(
+                '<Project><ItemGroup><PackageReference Include="QaaS.Producer" />'
+                '<PackageReference Include="External.Package" />'
+                "</ItemGroup></Project>",
+                encoding="utf-8",
+            )
             registry = self.write_registry(
                 root,
                 """version: 1
@@ -36,14 +47,11 @@ repositories:
   - name: Consumer
     path: consumer
     url: https://example.invalid/Consumer.git
-dependencies:
-  - source: Consumer
-    target: Producer
-    label: PackageReference
 """,
             )
 
-            repositories, dependencies = MODULE.load_registry(registry)
+            repositories = MODULE.load_registry(registry)
+            dependencies = MODULE.discover_dependencies(repositories)
 
             self.assertEqual(
                 [item.name for item in repositories], ["Consumer", "Producer"]
@@ -81,7 +89,7 @@ repositories:
             with self.assertRaisesRegex(ValueError, "Duplicate repository name"):
                 MODULE.load_registry(registry)
 
-    def test_dependency_must_reference_registered_repositories(self) -> None:
+    def test_yaml_dependency_entries_are_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             registry = self.write_registry(
                 Path(directory),
@@ -96,8 +104,39 @@ dependencies:
 """,
             )
 
-            with self.assertRaisesRegex(ValueError, "unknown repository: Missing"):
+            with self.assertRaisesRegex(ValueError, "dependencies are discovered from .csproj"):
                 MODULE.load_registry(registry)
+
+    def test_project_references_are_resolved_to_registered_repository_roots(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            producer = root / "producer"
+            consumer = root / "consumer"
+            producer.mkdir()
+            consumer.mkdir()
+            (producer / "Producer.csproj").write_text("<Project />", encoding="utf-8")
+            (consumer / "Consumer.csproj").write_text(
+                '<Project><ItemGroup><ProjectReference Include="../producer/Producer.csproj" />'
+                "</ItemGroup></Project>",
+                encoding="utf-8",
+            )
+            registry = self.write_registry(
+                root,
+                """version: 1
+repositories:
+  - name: Producer
+    path: producer
+  - name: Consumer
+    path: consumer
+""",
+            )
+
+            dependencies = MODULE.discover_dependencies(MODULE.load_registry(registry))
+
+            self.assertEqual(
+                dependencies,
+                [MODULE.DependencySpec("Consumer", "Producer", "ProjectReference")],
+            )
 
     def test_mermaid_is_deterministic_and_points_consumer_to_dependency(self) -> None:
         repositories = [

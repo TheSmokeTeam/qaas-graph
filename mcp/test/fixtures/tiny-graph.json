@@ -1,0 +1,64 @@
+{
+  "directed": true,
+  "multigraph": false,
+  "graph": {
+    "schema_version": 1,
+    "graphify_version": "0.9.90"
+  },
+  "nodes": [
+    {
+      "id": "repo::alpha",
+      "label": "AlphaService",
+      "norm_label": "alphaservice",
+      "community": 0,
+      "community_name": "Core",
+      "file_type": "code",
+      "source_file": "src/alpha.ts",
+      "source_location": "L10",
+      "repo": "repo"
+    },
+    {
+      "id": "repo::beta",
+      "label": "BetaClient",
+      "norm_label": "betaclient",
+      "community": 0,
+      "community_name": "Core",
+      "file_type": "code",
+      "source_file": "src/beta.ts",
+      "source_location": "L20",
+      "repo": "repo"
+    },
+    {
+      "id": "repo::gamma",
+      "label": "GammaConfig",
+      "norm_label": "gammaconfig",
+      "community": 1,
+      "community_name": "Configuration",
+      "file_type": "code",
+      "source_file": "src/gamma.ts",
+      "source_location": "L30",
+      "repo": "repo"
+    }
+  ],
+  "links": [
+    {
+      "source": "repo::alpha",
+      "target": "repo::beta",
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/alpha.ts",
+      "source_location": "L14"
+    },
+    {
+      "source": "repo::beta",
+      "target": "repo::gamma",
+      "relation": "references",
+      "context": "field",
+      "confidence": "INFERRED",
+      "source_file": "src/beta.ts",
+      "source_location": "L24"
+    }
+  ],
+  "hyperedges": []
+}
