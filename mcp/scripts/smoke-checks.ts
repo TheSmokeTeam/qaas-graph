@@ -1,3 +1,6 @@
+import { setTimeout as delay } from "node:timers/promises";
+
+
 type SmokeStats = {
   structuredContent?: {
     qaas?: {
@@ -6,6 +9,28 @@ type SmokeStats = {
     };
   };
 };
+
+export async function fetchWorkerRoute(
+  request: () => Promise<Response>,
+  wait: (milliseconds: number) => Promise<unknown> = delay,
+): Promise<{ response: Response; text: string }> {
+  for (let attempt = 1; attempt <= 10; attempt += 1) {
+    const response = await request();
+    const text = await response.text();
+    if (response.status === 404 && attempt < 10) {
+      try {
+        if ((JSON.parse(text) as { error_code?: unknown }).error_code === 1042) {
+          await wait(2_000);
+          continue;
+        }
+      } catch {
+        // A non-JSON 404 is a real smoke failure, not a pending Worker route.
+      }
+    }
+    return { response, text };
+  }
+  throw new Error("Worker readiness attempts exhausted");
+}
 
 export function assertSmokeIdentity(
   stats: SmokeStats,

@@ -85,4 +85,31 @@ describe("release helpers", () => {
     );
   });
 
+  it("waits for a newly deployed workers.dev route without hiding real errors", async () => {
+    const { fetchWorkerRoute } = await import("../scripts/smoke-checks.ts");
+    const pending = new Response(JSON.stringify({ error_code: 1042 }), { status: 404 });
+    const ready = new Response("ready", { status: 200 });
+    const responses = [pending, ready];
+    const waits: number[] = [];
+
+    const result = await fetchWorkerRoute(
+      async () => responses.shift()!,
+      async (milliseconds) => { waits.push(milliseconds); },
+    );
+
+    expect(result.response).toBe(ready);
+    expect(result.text).toBe("ready");
+    expect(waits).toEqual([2_000]);
+
+    let attempts = 0;
+    const realError = new Response(JSON.stringify({ error_code: 10007 }), { status: 404 });
+    const failed = await fetchWorkerRoute(async () => {
+      attempts += 1;
+      return realError;
+    }, async () => {});
+
+    expect(failed.response).toBe(realError);
+    expect(attempts).toBe(1);
+  });
+
 });
