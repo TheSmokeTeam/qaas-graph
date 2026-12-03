@@ -3,7 +3,7 @@
 This repository builds and publishes the architecture graph for the QaaS
 ecosystem. Query the current graph through the public, read-only MCP endpoint:
 
-**`https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp`**
+[MCP endpoint](https://qaas-graph-mcp.smoketeam1502.workers.dev/mcp)
 
 The interactive HTML view is published at
 [thesmoketeam.github.io/qaas-graph](https://thesmoketeam.github.io/qaas-graph/).
